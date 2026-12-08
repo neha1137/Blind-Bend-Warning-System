@@ -1,0 +1,199 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Blind Bend Warning System | Road Demonstrator</title>
+<style>
+:root{--ink:#1d2935;--muted:#667482;--line:#d6dde3;--paper:#f3f5f6;--white:#fff;--navy:#243746;--red:#b63d35;--green:#287653;--amber:#b27b20}
+*{box-sizing:border-box}
+body{margin:0;background:var(--paper);color:var(--ink);font:14px/1.45 Inter,ui-sans-serif,system-ui,-apple-system,"Segoe UI",Arial,sans-serif}
+header{height:66px;background:#fff;border-bottom:1px solid var(--line);display:flex;align-items:center;justify-content:space-between;padding:0 clamp(16px,3vw,42px);gap:18px}
+.brand{display:flex;align-items:center;gap:13px}.mark{width:34px;height:34px;border:2px solid #334b5c;border-radius:5px;display:grid;place-items:center;font-weight:800;color:#334b5c;font-size:13px}
+h1{font-size:17px;line-height:1.1;margin:0;font-weight:750;letter-spacing:.1px}.subtitle{font-size:11px;color:var(--muted);margin-top:4px}
+.header-right{display:flex;align-items:center;gap:9px}.connection{display:flex;align-items:center;gap:7px;font-size:12px;color:var(--muted);white-space:nowrap}.lamp{width:8px;height:8px;border-radius:50%;background:#9ba6ae}.lamp.on{background:#2b8a5c}
+main{max-width:1600px;margin:auto;padding:15px clamp(12px,2vw,28px) 18px}
+.toolbar{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:11px;flex-wrap:wrap}
+.tabs{display:flex;gap:4px;background:#e5e9ec;border:1px solid #d5dce1;padding:3px;border-radius:7px}
+button,select{font:inherit}button{cursor:pointer;border:1px solid #cbd4da;background:#fff;color:#30404d;border-radius:6px;padding:8px 12px;font-weight:650;font-size:12px}
+button:hover{border-color:#738694;background:#f8fafb}button.active{background:#344d5e;color:#fff;border-color:#344d5e}
+button.primary{background:#344d5e;color:white;border-color:#344d5e}button:disabled{opacity:.55;cursor:default}
+.toolbar-note{font-size:11px;color:var(--muted)}
+.workspace{display:grid;grid-template-columns:minmax(0,1fr) 285px;gap:12px;align-items:stretch}
+.visual{background:#fff;border:1px solid var(--line);border-radius:9px;overflow:hidden;min-width:0}
+.visual-head{height:42px;padding:0 14px;border-bottom:1px solid #e2e7ea;display:flex;align-items:center;justify-content:space-between;gap:12px}
+.visual-head strong{font-size:12px;letter-spacing:.35px}.visual-head span{font-size:11px;color:var(--muted)}
+.canvas-wrap{background:#d9dedc;padding:0}
+canvas{display:block;width:100%;height:auto;aspect-ratio:1.72}
+.side{display:flex;flex-direction:column;gap:10px;min-width:0}
+.panel{background:#fff;border:1px solid var(--line);border-radius:9px;padding:12px 13px}
+.panel-title{font-size:11px;font-weight:800;letter-spacing:.65px;color:#52616c;text-transform:uppercase;margin:0 0 10px}
+.state{padding:10px 11px;border-left:3px solid var(--green);background:#f0f6f2;border-radius:4px;margin-bottom:9px}
+.state.alert{border-left-color:var(--red);background:#faf1f0}
+.state b{display:block;font-size:14px}.state small{display:block;color:#64716f;font-size:11px;margin-top:3px}
+.rows{display:grid;grid-template-columns:1fr auto;gap:7px 8px;font-size:11px;color:#64717b}.rows b{color:#283844;text-align:right;font-weight:700}
+.sensor-grid{display:grid;grid-template-columns:1fr 1fr;gap:7px 12px}
+.sensor{min-width:0}.sensor label{display:flex;justify-content:space-between;gap:4px;font-size:11px;color:#586772;margin-bottom:4px}.sensor output{font-weight:750;color:#293b49}.sensor input{width:100%;accent-color:#405b6d;margin:0}
+.control-foot{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-top:9px;padding-top:8px;border-top:1px solid #edf0f2}
+.control-foot span{font-size:10px;color:var(--muted)}
+.scenarios{display:flex;gap:6px;flex-wrap:wrap}.scenarios button{padding:6px 8px;font-size:10px}
+.mqtt-row{display:flex;gap:7px;align-items:center;justify-content:space-between}.mqtt-row .rows{flex:1}
+.mqtt-actions{display:flex;gap:6px;margin-top:9px}.mqtt-actions button{flex:1;padding:7px 8px;font-size:10px}
+.footer{display:flex;justify-content:space-between;gap:12px;margin-top:10px;color:#78848d;font-size:10px}
+@media(max-width:1050px){.workspace{grid-template-columns:1fr}.side{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}.visual canvas{aspect-ratio:1.6}}
+@media(max-width:650px){header{height:auto;min-height:62px;padding:10px 13px}.header-right .connection{display:none}main{padding:10px}.side{grid-template-columns:1fr}.toolbar{align-items:flex-start}.toolbar-note{display:none}canvas{aspect-ratio:1.15}.footer{flex-direction:column}}
+</style>
+</head>
+<body>
+<header>
+ <div class="brand"><div class="mark">BT</div><div><h1>Blind Bend Warning System</h1><div class="subtitle">Roadside vehicle detection · ESP32 prototype demonstrator</div></div></div>
+ <div class="header-right"><div class="connection"><i class="lamp on"></i><span>Standalone simulation</span></div></div>
+</header>
+<main>
+ <div class="toolbar">
+  <div class="tabs"><button id="topBtn" class="active" onclick="setView('top')">Site plan</button><button id="driverBtn" onclick="setView('driver')">Driver view</button></div>
+  <div class="scenarios" aria-label="Scenario presets">
+   <button onclick="scenario('a')">Vehicle from A</button><button onclick="scenario('b')">Vehicle from B</button><button onclick="scenario('both')">Both directions</button><button onclick="scenario('clear')">Reset / clear</button>
+  </div>
+  <span class="toolbar-note">Select a view, then adjust the sensor readings or connect Wokwi.</span>
+ </div>
+ <div class="workspace">
+  <section class="visual">
+   <div class="visual-head"><strong id="viewTitle">ROAD INSTALLATION · PLAN VIEW</strong><span id="viewCaption">Sensor locations and warning equipment</span></div>
+   <div class="canvas-wrap"><canvas id="scene" width="1200" height="700"></canvas></div>
+  </section>
+  <aside class="side">
+   <section class="panel">
+    <h2 class="panel-title">System condition</h2>
+    <div id="overall" class="state"><b>ROAD CLEAR</b><small>No vehicle detected within the configured detection zone.</small></div>
+    <div class="rows">
+     <span>Approach A · S1 / S3</span><b id="aState">CLEAR</b>
+     <span>Approach B · S2 / S4</span><b id="bState">CLEAR</b>
+     <span>Board A</span><b id="boardA">ROAD CLEAR</b>
+     <span>Board B</span><b id="boardB">ROAD CLEAR</b>
+     <span>LED / buzzer A</span><b id="outA">OFF / OFF</b>
+     <span>LED / buzzer B</span><b id="outB">OFF / OFF</b>
+    </div>
+   </section>
+   <section class="panel">
+    <h2 class="panel-title">Sensor readings</h2>
+    <div class="sensor-grid">
+     <div class="sensor"><label for="s1">S1 · Approach A <output id="vS1">250 cm</output></label><input id="s1" type="range" min="20" max="400" value="250" oninput="manualUpdate()"></div>
+     <div class="sensor"><label for="s2">S2 · Approach B <output id="vS2">250 cm</output></label><input id="s2" type="range" min="20" max="400" value="250" oninput="manualUpdate()"></div>
+     <div class="sensor"><label for="s3">S3 · Approach A <output id="vS3">250 cm</output></label><input id="s3" type="range" min="20" max="400" value="250" oninput="manualUpdate()"></div>
+     <div class="sensor"><label for="s4">S4 · Approach B <output id="vS4">250 cm</output></label><input id="s4" type="range" min="20" max="400" value="250" oninput="manualUpdate()"></div>
+    </div>
+    <div class="control-foot"><span>Detection threshold: 150 cm</span><button onclick="scenario('clear')">Reset readings</button></div>
+   </section>
+  </aside>
+ </div>
+ <div class="footer"><span>Concept visualisation for academic demonstration. Not a certified road-safety system.</span><span>Indian left-hand traffic convention · Illustrative hill-road layout</span></div>
+</main>
+<script>
+const MQTT_URL="wss://broker.hivemq.com:8884/mqtt", MQTT_TOPIC="idt/blindturn/demo01/sensors";
+let view='top',vals={s1:250,s2:250,s3:250,s4:250},states={A:false,B:false};
+const threshold=150,canvas=document.getElementById('scene'),ctx=canvas.getContext('2d');
+let lastFrame=0,carProgress=0;
+function setView(v){view=v;document.getElementById('topBtn').classList.toggle('active',v==='top');document.getElementById('driverBtn').classList.toggle('active',v==='driver');document.getElementById('viewTitle').textContent=v==='top'?'ROAD INSTALLATION · PLAN VIEW':'DRIVER EYE LEVEL · APPROACH TO BLIND BEND';document.getElementById('viewCaption').textContent=v==='top'?'Sensor locations and warning equipment':'Restricted sightline, warning board and approaching traffic';draw()}
+function scenario(s){if(s==='a')setSensors({s1:85,s2:280,s3:260,s4:300});else if(s==='b')setSensors({s1:280,s2:90,s3:300,s4:260});else if(s==='both')setSensors({s1:90,s2:95,s3:270,s4:260});else setSensors({s1:250,s2:250,s3:250,s4:250});}
+function setSensors(o){vals={...vals,...o};for(const k in vals)document.getElementById(k).value=vals[k];update()}
+function manualUpdate(){for(const k in vals)vals[k]=+document.getElementById(k).value;update()}
+function update(){
+ for(const k in vals){document.getElementById('v'+k.toUpperCase()).textContent=vals[k]+' cm';}
+ states.A=vals.s1<=threshold||vals.s3<=threshold;states.B=vals.s2<=threshold||vals.s4<=threshold; if(!states.A&&!states.B)carProgress=0;
+ const A=states.A,B=states.B,both=A&&B,el=document.getElementById('overall');
+ document.getElementById('aState').textContent=A?'VEHICLE DETECTED':'CLEAR';document.getElementById('bState').textContent=B?'VEHICLE DETECTED':'CLEAR';
+ document.getElementById('boardA').textContent=both?'STOP':B?'VEHICLE FROM RIGHT':'ROAD CLEAR';document.getElementById('boardB').textContent=both?'STOP':A?'VEHICLE FROM LEFT':'ROAD CLEAR';
+ document.getElementById('outA').textContent=(B?'ON':'OFF')+' / '+(B?'ON':'OFF');document.getElementById('outB').textContent=(A?'ON':'OFF')+' / '+(A?'ON':'OFF');
+ if(both){el.className='state alert';el.innerHTML='<b>STOP · VEHICLES FROM BOTH SIDES</b><small>Both approaches are occupied. Both warning boards show STOP.</small>'}
+ else if(A){el.className='state alert';el.innerHTML='<b>VEHICLE APPROACHING FROM A</b><small>Approach B is warned: vehicle approaching from the left.</small>'}
+ else if(B){el.className='state alert';el.innerHTML='<b>VEHICLE APPROACHING FROM B</b><small>Approach A is warned: vehicle approaching from the right.</small>'}
+ else{el.className='state';el.innerHTML='<b>ROAD CLEAR</b><small>No vehicle detected within the configured detection zone.</small>'}
+ draw();
+}
+function line(points,width,color,dash=[]){ctx.beginPath();points.forEach((p,i)=>i?ctx.lineTo(p[0],p[1]):ctx.moveTo(p[0],p[1]));ctx.lineWidth=width;ctx.strokeStyle=color;ctx.lineCap='round';ctx.lineJoin='round';ctx.setLineDash(dash);ctx.stroke();ctx.setLineDash([])}
+function box(x,y,w,h,fill,stroke=null){ctx.fillStyle=fill;ctx.fillRect(x,y,w,h);if(stroke){ctx.strokeStyle=stroke;ctx.lineWidth=2;ctx.strokeRect(x,y,w,h)}}
+function label(t,x,y,size=15,color='#24313a',align='left',weight='600'){ctx.fillStyle=color;ctx.font=weight+' '+size+'px Arial,sans-serif';ctx.textAlign=align;ctx.fillText(t,x,y)}
+function drawTop(){
+ const w=1200,h=700;
+ box(0,0,w,h,'#d8ded8');
+ // agricultural hillside parcels and contour lines
+ for(let i=0;i<15;i++){ctx.beginPath();ctx.ellipse(570,330,190+i*47,100+i*24,-.08,0,Math.PI*2);ctx.strokeStyle='rgba(93,112,91,.23)';ctx.lineWidth=2;ctx.stroke()}
+ // terrain patches
+ ctx.fillStyle='#aebca8';ctx.beginPath();ctx.moveTo(0,0);ctx.lineTo(390,0);ctx.lineTo(360,240);ctx.lineTo(0,370);ctx.fill();
+ ctx.fillStyle='#b9c4ad';ctx.beginPath();ctx.moveTo(820,0);ctx.lineTo(1200,0);ctx.lineTo(1200,400);ctx.lineTo(850,300);ctx.fill();
+ // winding mountain road with shoulder
+ const p=[[285,-25],[285,210],[305,330],[390,420],[510,455],[690,455],[810,415],[885,320],[900,205],[900,-25]];
+ line(p,190,'#b7b9b4');line(p,174,'#41494d');line(p,3,'#e9e3c9',[22,18]);
+ // guardrail sections
+ line([[185,0],[185,220],[210,340],[330,470],[510,525],[700,525],[865,455],[985,330],[1000,0]],7,'#e6e9e8');
+ for(let i=0;i<14;i++){let y=i*36;box(178,y,7,15,'#77848a');box(995,y,7,15,'#77848a')}
+ // rocky blind-side outcrop
+ ctx.fillStyle='#858d88';ctx.beginPath();ctx.moveTo(390,265);ctx.lineTo(485,225);ctx.lineTo(585,265);ctx.lineTo(625,355);ctx.lineTo(555,415);ctx.lineTo(430,400);ctx.lineTo(365,340);ctx.closePath();ctx.fill();
+ ctx.strokeStyle='#6e7772';ctx.lineWidth=3;ctx.stroke();
+ for(let i=0;i<9;i++){ctx.beginPath();ctx.moveTo(405+i*20,280+i%3*12);ctx.lineTo(450+i*15,370);ctx.strokeStyle='rgba(55,65,61,.25)';ctx.stroke()}
+ // detection zone and sensor markers
+ if(states.A){box(235,65,95,330,'rgba(183,61,53,.13)')}
+ if(states.B){box(855,65,95,330,'rgba(183,61,53,.13)')}
+ function sensor(x,y,n,active){ctx.fillStyle=active?'#b63d35':'#31596d';ctx.beginPath();ctx.arc(x,y,14,0,Math.PI*2);ctx.fill();ctx.strokeStyle='#fff';ctx.lineWidth=3;ctx.stroke();label(n,x,y+4,11,'#fff','center','700')}
+ sensor(285,145,'S1',vals.s1<=threshold);sensor(285,330,'S3',vals.s3<=threshold);sensor(900,145,'S2',vals.s2<=threshold);sensor(900,330,'S4',vals.s4<=threshold);
+ // vehicle icons, restrained top-down car illustrations
+ drawTopCar(285,states.A?265:70,'#a73d36','A',.9);drawTopCar(900,states.B?265:70,'#315f83','B',.9);
+ warningSign(105,535,states.B?'VEHICLE FROM RIGHT':'ROAD CLEAR',states.B);warningSign(1095,535,states.A?'VEHICLE FROM LEFT':'ROAD CLEAR',states.A);
+ label('APPROACH A · UPHILL',285,28,16,'#263a32','center','700');label('APPROACH B · DOWNHILL',900,28,16,'#263a32','center','700');
+ label('BLIND HAIRPIN BEND',600,610,20,'#263a32','center','700');
+ label('Schematic site plan · sensor positions are illustrative',600,665,12,'#52615b','center','400');
+}
+function drawTopCar(x,y,color,id,scale=1){ctx.save();ctx.translate(x,y);ctx.scale(scale,scale);ctx.fillStyle='#252b2e';ctx.beginPath();ctx.roundRect(-22,-39,44,78,8);ctx.fill();ctx.fillStyle=color;ctx.beginPath();ctx.roundRect(-18,-35,36,70,7);ctx.fill();ctx.fillStyle='#b9d0d8';ctx.fillRect(-14,-22,28,18);ctx.fillStyle='#34434a';ctx.fillRect(-14,5,28,17);ctx.fillStyle='#f6e8b9';ctx.fillRect(-15,-35,8,4);ctx.fillRect(7,-35,8,4);label(id,0,3,11,'#fff','center','800');ctx.restore()}
+function warningSign(x,y,msg,alert){box(x-70,y-25,140,50,'#26343a','#e9eeec');label('WARNING',x,y-5,10,'#c7d2d5','center','700');label(msg,x,y+14,alert?11:13,alert?'#ff8d82':'#8dd2a8','center','700')}
+function drawDriver(){
+ const W=1200,H=700;
+ // natural daylight sky and layered Western Ghats style hills
+ box(0,0,W,H,'#b9c8c6');
+ ctx.fillStyle='#9aaea5';ctx.beginPath();ctx.moveTo(0,310);ctx.lineTo(120,225);ctx.lineTo(245,280);ctx.lineTo(390,175);ctx.lineTo(535,280);ctx.lineTo(690,185);ctx.lineTo(840,270);ctx.lineTo(1030,180);ctx.lineTo(1200,250);ctx.lineTo(1200,450);ctx.lineTo(0,450);ctx.fill();
+ ctx.fillStyle='#778f7b';ctx.beginPath();ctx.moveTo(0,370);ctx.lineTo(140,285);ctx.lineTo(290,350);ctx.lineTo(430,260);ctx.lineTo(580,350);ctx.lineTo(760,255);ctx.lineTo(900,350);ctx.lineTo(1080,265);ctx.lineTo(1200,325);ctx.lineTo(1200,510);ctx.lineTo(0,510);ctx.fill();
+ // hill slopes with foliage texture
+ for(let i=0;i<100;i++){let x=(i*137)%1200,y=280+(i*71)%180;ctx.fillStyle=i%2?'rgba(41,76,54,.28)':'rgba(224,222,183,.22)';ctx.beginPath();ctx.arc(x,y,4+(i%5)*2,0,Math.PI*2);ctx.fill()}
+ // left rock cut / blind obstruction
+ ctx.fillStyle='#777c76';ctx.beginPath();ctx.moveTo(0,205);ctx.lineTo(230,220);ctx.lineTo(345,300);ctx.lineTo(290,410);ctx.lineTo(0,470);ctx.closePath();ctx.fill();
+ ctx.fillStyle='#969b91';ctx.beginPath();ctx.moveTo(0,205);ctx.lineTo(225,220);ctx.lineTo(295,285);ctx.lineTo(0,355);ctx.closePath();ctx.fill();
+ for(let i=0;i<14;i++){ctx.beginPath();ctx.moveTo(15+i*19,235+i%4*18);ctx.lineTo(60+i*17,340+i%5*9);ctx.strokeStyle='rgba(54,62,57,.25)';ctx.lineWidth=2;ctx.stroke()}
+ // road bends around rock, left-hand traffic: viewer vehicle stays left of centre
+ ctx.fillStyle='#b7b8ae';ctx.beginPath();ctx.moveTo(395,295);ctx.lineTo(700,295);ctx.lineTo(1160,700);ctx.lineTo(20,700);ctx.closePath();ctx.fill();
+ ctx.fillStyle='#454b4e';ctx.beginPath();ctx.moveTo(415,302);ctx.lineTo(685,302);ctx.lineTo(1120,700);ctx.lineTo(65,700);ctx.closePath();ctx.fill();
+ // road curve into hidden right bend
+ line([[540,700],[540,505],[550,405],[600,345],[680,310]],4,'#e9e1c3',[30,25]);
+ // road edge and crash barriers
+ line([[65,700],[415,302],[395,295]],7,'#d6dadd');line([[1120,700],[685,302],[700,295]],7,'#d6dadd');
+ for(let i=0;i<12;i++){let y=345+i*28,x=380-i*27;box(x,y,5,17,'#e4e8e6');box(700+i*32,y,5,17,'#e4e8e6')}
+ // roadside black-yellow chevrons and curve warning sign
+ for(let i=0;i<4;i++){let x=765+i*31,y=306+i*13;ctx.fillStyle='#e9d7a0';ctx.fillRect(x,y,24,13);ctx.strokeStyle='#4a4b43';ctx.lineWidth=4;ctx.beginPath();ctx.moveTo(x+5,y+2);ctx.lineTo(x+13,y+7);ctx.lineTo(x+5,y+11);ctx.stroke()}
+ // electronic warning board fixed at roadside, not floating
+ box(900,230,12,145,'#565f61');box(840,205,145,67,'#263238','#d2d7d5');
+ label('BLIND BEND',912,226,11,'#d8e0df','center','700');
+ const warn=states.A||states.B,bmsg=states.A&&states.B?'STOP':states.A?'VEHICLE FROM LEFT':states.B?'VEHICLE FROM RIGHT':'ROAD CLEAR';
+ label(bmsg,912,251,warn?12:13,warn?'#ff9a8f':'#8bd2a5','center','800');
+ // animated approaching vehicle around the hidden curve
+ if(states.A||states.B){
+   // Progress only moves forward: the vehicle emerges from behind the bend,
+   // grows in perspective, and then loops back to the distant approach.
+   const p=Math.min(1,carProgress);
+   const x=states.A ? 545+55*p : 650-42*p;
+   const y=322+218*p;
+   const scale=.25+.82*p;
+   drawApproachingCar(x,y,scale,states.A?'#a83f37':'#315f83');
+ }
+ // road furniture / milestone, vegetation and a motorcycle silhouette far shoulder
+ box(105,385,8,75,'#e8e6d9');box(93,385,33,23,'#f1eee1','#626b65');label('GH',109,401,10,'#34433d','center','700');
+ // dashboard / windscreen lower edge
+ ctx.fillStyle='#20292e';ctx.beginPath();ctx.moveTo(0,650);ctx.quadraticCurveTo(600,605,1200,650);ctx.lineTo(1200,700);ctx.lineTo(0,700);ctx.fill();
+ ctx.strokeStyle='#536067';ctx.lineWidth=7;ctx.beginPath();ctx.moveTo(0,650);ctx.quadraticCurveTo(600,605,1200,650);ctx.stroke();
+ ctx.strokeStyle='#111a1f';ctx.lineWidth=26;ctx.beginPath();ctx.arc(600,755,105,Math.PI,Math.PI*2);ctx.stroke();
+ // restrained instrument strip
+ box(20,25,310,60,'rgba(250,252,250,.92)','#d7dedb');label('DRIVER DISPLAY',38,49,11,'#53636b','left','700');label(warn?bmsg:'ROAD CLEAR',38,71,17,warn?'#a63831':'#287653','left','800');
+}
+function drawApproachingCar(x,y,s,color){ctx.save();ctx.translate(x,y);ctx.scale(s,s);ctx.fillStyle='#20292e';ctx.beginPath();ctx.moveTo(-42,38);ctx.lineTo(-35,-30);ctx.quadraticCurveTo(0,-57,35,-30);ctx.lineTo(42,38);ctx.closePath();ctx.fill();ctx.fillStyle=color;ctx.beginPath();ctx.moveTo(-37,32);ctx.lineTo(-30,-27);ctx.quadraticCurveTo(0,-48,30,-27);ctx.lineTo(37,32);ctx.closePath();ctx.fill();ctx.fillStyle='#b9d3dc';ctx.beginPath();ctx.moveTo(-24,-21);ctx.lineTo(24,-21);ctx.lineTo(29,5);ctx.lineTo(-29,5);ctx.closePath();ctx.fill();ctx.fillStyle='#f4e8bd';ctx.fillRect(-31,28,12,6);ctx.fillRect(19,28,12,6);ctx.restore()}
+function draw(){ctx.clearRect(0,0,1200,700);if(view==='top')drawTop();else drawDriver()}
+function animate(t){if(t-lastFrame>28){lastFrame=t;if(states.A||states.B){carProgress+=.0045;if(carProgress>1)carProgress=0;if(view==='driver')draw();}}requestAnimationFrame(animate)}
+update();requestAnimationFrame(animate);
+</script>
+</body></html>
